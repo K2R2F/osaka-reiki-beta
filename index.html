@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>大阪府内例規集・検索</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./search.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap banner">
+      <div><a class="site-name" href="./">大阪府内例規集</a><span class="beta">β版</span></div>
+      <span id="edition"></span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="catalogue">
+      <h1>例規を探す</h1>
+      <form id="search">
+        <div class="query">
+          <label for="word">キーワード</label>
+          <input id="word" type="search" placeholder="例　給与 育児休業" maxlength="200">
+        </div>
+        <div>
+          <label for="municipality">自治体</label>
+          <select id="municipality"><option value="">すべての自治体</option></select>
+        </div>
+        <div>
+          <label for="scope">検索範囲</label>
+          <select id="scope"><option value="title">題名</option><option value="body">題名と本文</option></select>
+        </div>
+        <button type="submit" disabled>検索</button>
+        <label class="check"><input id="include-unconfirmed" type="checkbox"> 前回保存版・現行未確認も表示</label>
+      </form>
+      <p id="status" role="status" aria-live="polite">公開データを読み込んでいます</p>
+      <div id="results"></div>
+    </section>
+    <section id="document" hidden>
+      <a class="back" href="#">検索結果に戻る</a>
+      <div id="reader"></div>
+    </section>
+  </main>
+  <footer class="wrap">府内の公式例規集を出典とする保存版です。画像などの添付資料は原典からご確認ください。</footer>
+</body>
+</html>
