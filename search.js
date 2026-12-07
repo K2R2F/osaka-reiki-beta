@@ -60,6 +60,24 @@ function originalLink(value) {
   return link(value.individual ? "原典を開く" : "公式例規集の入口", value.url, true);
 }
 
+function updateBulkDownload() {
+  const city = manifest.municipalities.find((entry) => entry.id === $("municipality").value);
+  const box = $("bulk-download");
+  if (!city) {
+    box.textContent = "自治体を選ぶと、保存済みの例規をまとめてダウンロードできます。";
+    return;
+  }
+  if (!city.downloadBytes) {
+    box.textContent = "この自治体には一括ダウンロードできる保存版がありません。";
+    return;
+  }
+  const download = link(`${city.name}の全${number.format(city.count)}例規をダウンロード（ZIP）`,
+                        `data/${city.id}/markdown.zip`);
+  download.download = `${city.name}_例規集.zip`;
+  const size = number.format(Math.ceil(city.downloadBytes / 100_000) / 10);
+  box.replaceChildren(download, node("span", `Markdown · 約${size} MB · 現行未確認の保存版も含みます`));
+}
+
 function cityResults(city, rows, open) {
   const details = node("details", null, "municipality");
   const summary = node("summary", city.name);
@@ -309,6 +327,8 @@ try {
     $("municipality").append(option);
   }
   $("search").addEventListener("submit", search);
+  $("municipality").addEventListener("change", updateBulkDownload);
+  updateBulkDownload();
   $("search").querySelector("button").disabled = false;
   window.addEventListener("hashchange", showLocation);
   await Promise.all([showLocation(), search()]);
