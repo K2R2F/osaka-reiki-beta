@@ -60,22 +60,27 @@ function originalLink(value) {
   return link(value.individual ? "原典を開く" : "公式例規集の入口", value.url, true);
 }
 
+function nationalPublisher(version) {
+  return version.url.startsWith("https://laws.e-gov.go.jp/") ? "e-Gov法令検索" : "人事院ウェブサイト";
+}
+
 function updateBulkDownload() {
   const city = manifest.municipalities.find((entry) => entry.id === $("municipality").value);
   const box = $("bulk-download");
   if (!city) {
-    box.textContent = "自治体を選ぶと、保存済みの例規をまとめてダウンロードできます。";
+    box.textContent = "収録先を選ぶと、保存済みの文書をまとめてダウンロードできます。";
     return;
   }
   if (!city.downloadBytes) {
-    box.textContent = "この自治体には一括ダウンロードできる保存版がありません。";
+    box.textContent = "この収録先には一括ダウンロードできる保存版がありません。";
     return;
   }
-  const download = link(`${city.name}の全${number.format(city.count)}例規をダウンロード（ZIP）`,
+  const download = link(`${city.name}の全${number.format(city.count)}${city.national ? "件" : "例規"}をダウンロード（ZIP）`,
                         `data/${city.id}/markdown.zip`);
-  download.download = `${city.name}_例規集.zip`;
+  download.download = city.national ? "人事院規則・通知等.zip" : `${city.name}_例規集.zip`;
   const size = number.format(Math.ceil(city.downloadBytes / 100_000) / 10);
-  box.replaceChildren(download, node("span", `Markdown · 約${size} MB · 現行未確認の保存版も含みます`));
+  const note = city.current < city.count ? " · 現行未確認・前回確認版も含みます" : "";
+  box.replaceChildren(download, node("span", `Markdown · 約${size} MB${note}`));
 }
 
 function cityResults(city, rows, open) {
@@ -155,13 +160,13 @@ async function search(event) {
         placeholders[i].textContent = `${city.name}の検索データを読み込めませんでした。`;
       }
       processed++;
-      $("status").textContent = `${number.format(total)}件 · 自治体 ${processed}/${cities.length}`;
+      $("status").textContent = `${number.format(total)}件 · 収録先 ${processed}/${cities.length}`;
     }
   }
   await Promise.all([processCities(), processCities(), processCities()]);
   if (controller.signal.aborted) return;
   const mode = showUnconfirmed ? "保存版" : "現行確認済み";
-  $("status").textContent = `${mode} ${number.format(total)}件${failures ? ` · 読み込みに失敗した自治体 ${failures}件` : ""}`;
+  $("status").textContent = `${mode} ${number.format(total)}件${failures ? ` · 読み込みに失敗した収録先 ${failures}件` : ""}`;
 }
 
 function versionName(version, row) {
@@ -203,10 +208,11 @@ function diffBlocks(before, after) {
 
 function saveMarkdown(city, row, version) {
   const escape = (text) => text.replace(/[\\`*_\[\]<>|]/g, "\\$&");
-  const lines = [`# ${escape(version.title)}`, "", `- 自治体 ${city.name}`, `- 版 ${versionName(version, row)}`,
+  const attribution = city.national ? [`- 出典 ${nationalPublisher(version)}の公開本文を整形して収録`] : [];
+  const lines = [`# ${escape(version.title)}`, "", `- ${city.national ? "収録先" : "自治体"} ${city.name}`, `- 版 ${versionName(version, row)}`,
     `- 公布・制定日 ${version.published || "不明"}`, `- 施行日 ${version.effective || "不明"}`,
     `- 公式収録時点 ${version.asOf || "不明"}`, `- 取得確認日時 ${formatTime(version.checked)}`,
-    `- 原典 <${version.url}>`, `- 添付 ${version.attachments}点`, "", ...textBlocks(version).map(escape)];
+    `- 原典 <${version.url}>`, ...attribution, `- 添付 ${version.attachments}点`, "", ...textBlocks(version).map(escape)];
   const file = new Blob([lines.join("\n\n") + "\n"], {type: "text/markdown;charset=utf-8"});
   const url = URL.createObjectURL(file);
   const anchor = link("", url);
@@ -235,6 +241,9 @@ function reader(city, row, versions, version) {
   actions.append(versionLabel, download, originalLink(version));
   card.append(actions);
   const details = node("dl", null, "details");
+  if (city.national) {
+    details.append(node("dt", "出典"), node("dd", `${nationalPublisher(version)}の公開本文を整形して収録`));
+  }
   for (const [label, value] of [["公布・制定日", version.published], ["施行日", version.effective],
     ["公式収録時点", version.asOf], ["取得確認日時", formatTime(version.checked)], ["添付", `${version.attachments}点`]]) {
     details.append(node("dt", label), node("dd", value || "不明"));
@@ -320,12 +329,20 @@ async function showLocation() {
 try {
   manifest = await fetchJSON("data/manifest.json");
   const count = manifest.municipalities.reduce((sum, city) => sum + city.count, 0);
-  $("edition").textContent = `${manifest.municipalities.length}団体 · 保存版 ${number.format(count)}例規`;
-  for (const city of manifest.municipalities) {
-    const option = node("option", city.name);
-    option.value = city.id;
-    $("municipality").append(option);
+  $("edition").textContent = `${manifest.municipalities.length}収録先 · 保存版 ${number.format(count)}件`;
+  const select = $("municipality");
+  for (const [label, national] of [["大阪府内", false], ["国", true]]) {
+    const group = node("optgroup");
+    group.label = label;
+    for (const city of manifest.municipalities.filter((entry) => Boolean(entry.national) === national)) {
+      const option = node("option", city.name);
+      option.value = city.id;
+      group.append(option);
+    }
+    if (group.children.length) select.append(group);
   }
+  const selected = new URLSearchParams(location.search).get("municipality");
+  if (manifest.municipalities.some((entry) => entry.id === selected)) select.value = selected;
   $("search").addEventListener("submit", search);
   $("municipality").addEventListener("change", updateBulkDownload);
   updateBulkDownload();

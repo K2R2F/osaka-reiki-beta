@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>大阪府内例規集・検索</title>
+  <title>大阪府内例規・人事院規則等の検索</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./search.js"></script>
 </head>
 <body>
   <header>
     <div class="wrap banner">
-      <div><a class="site-name" href="./">大阪府内例規集</a><span class="beta">β版</span></div>
+      <div><a class="site-name" href="./">大阪府内例規・人事院規則等</a><span class="beta">β版</span></div>
       <span id="edition"></span>
     </div>
   </header>
@@ -24,8 +24,8 @@
           <input id="word" type="search" placeholder="例　給与 育児休業" maxlength="200">
         </div>
         <div>
-          <label for="municipality">自治体</label>
-          <select id="municipality"><option value="">すべての自治体</option></select>
+          <label for="municipality">収録先</label>
+          <select id="municipality"><option value="">すべての収録先</option></select>
         </div>
         <div>
           <label for="scope">検索範囲</label>
@@ -35,7 +35,7 @@
         <label class="check"><input id="include-unconfirmed" type="checkbox"> 前回保存版・現行未確認も表示</label>
       </form>
       <div id="bulk-download" class="bulk-download" aria-live="polite">
-        自治体を選ぶと、保存済みの例規をまとめてダウンロードできます。
+        収録先を選ぶと、保存済みの文書をまとめてダウンロードできます。
       </div>
       <p id="status" role="status" aria-live="polite">公開データを読み込んでいます</p>
       <div id="results"></div>
@@ -45,6 +45,6 @@
       <div id="reader"></div>
     </section>
   </main>
-  <footer class="wrap">府内の公式例規集を出典とする保存版です。画像などの添付資料は原典からご確認ください。</footer>
+  <footer class="wrap">府内の公式例規集と、人事院・e-Gov法令検索の公開本文を整形して収録しています。画像などの添付資料は原典でご確認ください。</footer>
 </body>
 </html>
