@@ -126,7 +126,9 @@ async function search(event) {
   const selected = $("municipality").value;
   const fullText = words.length && $("scope").value === "body";
   const showUnconfirmed = $("include-unconfirmed").checked;
-  const cities = manifest.municipalities.filter((city) => !selected || city.id === selected);
+  const cities = manifest.municipalities
+    .filter((city) => !selected || city.id === selected)
+    .sort((first, second) => Number(Boolean(second.national)) - Number(Boolean(first.national)));
   const results = $("results");
   results.replaceChildren();
   const placeholders = cities.map(() => {
@@ -342,7 +344,7 @@ try {
     if (group.children.length) select.append(group);
   }
   const selected = new URLSearchParams(location.search).get("municipality");
-  if (manifest.municipalities.some((entry) => entry.id === selected)) select.value = selected;
+  select.value = manifest.municipalities.some((entry) => entry.id === selected) ? selected : "";
   $("search").addEventListener("submit", search);
   $("municipality").addEventListener("change", updateBulkDownload);
   updateBulkDownload();
