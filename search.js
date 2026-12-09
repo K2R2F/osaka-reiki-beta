@@ -83,10 +83,11 @@ function updateBulkDownload() {
   box.replaceChildren(download, node("span", `Markdown · 約${size} MB${note}`));
 }
 
-function cityResults(city, rows, open) {
+function cityResults(city, rows, open, waiting = 0) {
   const details = node("details", null, "municipality");
   const summary = node("summary", city.name);
-  summary.append(node("small", `保存 ${number.format(city.count)}件 · 現行確認 ${number.format(city.current)}件 · 表示対象 ${number.format(rows.length)}件`));
+  const pending = waiting ? ` · 現行掲載の確認待ち ${number.format(waiting)}件` : "";
+  summary.append(node("small", `保存 ${number.format(city.count)}件 · 現行掲載確認済み ${number.format(city.current)}件${pending} · 表示対象 ${number.format(rows.length)}件`));
   if (city.failed) {
     const failed = link(`取得失敗 ${number.format(city.failed)}件`, `#${new URLSearchParams({failures:city.id})}`);
     failed.className = "failure-link";
@@ -96,7 +97,7 @@ function cityResults(city, rows, open) {
   }
   details.append(summary);
   if (!$("include-unconfirmed").checked && city.current < city.count) {
-    const note = node("p", `保存済み ${number.format(city.count)}件のうち、原典で現行と確認した版は ${number.format(city.current)}件です。`, "metadata");
+    const note = node("p", `保存済み ${number.format(city.count)}件のうち、公式の最新目録で現行掲載を確認できた版は ${number.format(city.current)}件です。現行未確認の版も本文は保存済みです。`, "metadata");
     const saved = node("button", `${city.name}の現行未確認・前回確認版も見る`);
     saved.type = "button";
     saved.addEventListener("click", () => {
@@ -161,7 +162,9 @@ async function search(event) {
       const i = next++;
       const city = cities[i];
       try {
-        let rows = (await cityIndex(city.id)).filter((row) => row.state === "current" || showUnconfirmed);
+        const index = await cityIndex(city.id);
+        const waiting = index.filter((row) => row.state === "unconfirmed").length;
+        let rows = index.filter((row) => row.state === "current" || showUnconfirmed);
         if (fullText && rows.length) {
           const candidates = new Set(rows.map((row) => row.id));
           const archive = await fetchJSON(`data/${city.id}/search.json.gz`, controller.signal);
@@ -173,7 +176,7 @@ async function search(event) {
         }
         if (controller.signal.aborted) return;
         total += rows.length;
-        if (rows.length || !words.length) placeholders[i].replaceChildren(cityResults(city, rows, cities.length === 1));
+        if (rows.length || !words.length) placeholders[i].replaceChildren(cityResults(city, rows, cities.length === 1, waiting));
       } catch (error) {
         if (controller.signal.aborted) return;
         failures++;
