@@ -86,8 +86,14 @@ function updateBulkDownload() {
 function cityResults(city, rows, open) {
   const details = node("details", null, "municipality");
   const summary = node("summary", city.name);
-  const failed = city.failed ? ` · 取得失敗 ${number.format(city.failed)}件` : "";
-  summary.append(node("small", `${number.format(rows.length)}件${failed}`));
+  summary.append(node("small", `${number.format(rows.length)}件`));
+  if (city.failed) {
+    const failed = link(`取得失敗 ${number.format(city.failed)}件`, `#${new URLSearchParams({failures:city.id})}`);
+    failed.className = "failure-link";
+    failed.setAttribute("aria-label", `${city.name}の取得失敗 ${city.failed}件を見る`);
+    failed.addEventListener("click", (event) => event.stopPropagation());
+    summary.append(" · ", failed);
+  }
   details.append(summary);
   if (!rows.length) return details;
   const list = node("ul");
@@ -308,11 +314,36 @@ async function showLocation() {
   const request = ++displayRequest;
   const params = new URLSearchParams(location.hash.slice(1));
   const law = params.get("law");
-  $("catalogue").hidden = Boolean(law);
-  $("document").hidden = !law;
-  if (!law) return;
+  const failures = params.get("failures");
+  $("catalogue").hidden = Boolean(law || failures);
+  $("document").hidden = !(law || failures);
+  if (!law && !failures) return;
   $("reader").replaceChildren(node("p", "保存版を読み込んでいます"));
   try {
+    if (failures) {
+      const city = manifest.municipalities.find((entry) => entry.id === failures);
+      if (!city) throw new Error("収録先が見つかりません");
+      const [items, index] = await Promise.all([fetchJSON(`data/${city.id}/failures.json`), cityIndex(city.id)]);
+      if (request !== displayRequest) return;
+      const card = node("section", null, "reader-card");
+      card.append(node("h1", `${city.name}の取得失敗`), node("p", `${number.format(items.length)}件`),
+        node("p", "記録に位置や名称が残っていないものは未確認と表示します。"));
+      const list = node("ul", null, "failure-list");
+      for (const item of items) {
+        const row = node("li");
+        row.append(node("p", `${item.title} ｜ ${item.target}`, "failure-target"));
+        const details = node("details");
+        details.append(node("summary", "失敗の詳細"), node("p", `${formatTime(item.failedAt)} ｜ ${item.reason}`, "failure-reason"));
+        row.append(details, originalLink(item));
+        if (index.some((entry) => entry.id === item.id)) row.append(" ｜ ", link("前回の保存版", detailLink(city.id, item.id)));
+        list.append(row);
+      }
+      card.append(list);
+      if (!items.length) card.append(node("p", "取得失敗はありません。"));
+      $("reader").replaceChildren(card);
+      window.scrollTo(0, 0);
+      return;
+    }
     const [municipality, id, extra] = law.split("/");
     const city = manifest.municipalities.find((entry) => entry.id === municipality);
     if (!city || extra !== undefined || !/^[a-f0-9]{24}$/.test(id)) throw new Error("例規が見つかりません");
