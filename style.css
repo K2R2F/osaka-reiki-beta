@@ -32,8 +32,6 @@ button:disabled { opacity: .55; cursor: wait; }
 :focus-visible { outline: .18rem solid #207b90; outline-offset: .17rem; }
 .check { grid-column: 1 / -1; display: flex; gap: .4rem; align-items: center; margin: 0; }
 #status, .metadata { color: var(--muted); font-size: .9rem; }
-.bulk-download { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; margin-top: .8rem; color: var(--muted); font-size: .9rem; }
-.bulk-download a { font-weight: 700; }
 .municipality { margin: .65rem 0; }
 .municipality summary { cursor: pointer; padding: .65rem 1rem; font-weight: 700; }
 .municipality summary small { font-weight: 500; margin-left: .7rem; color: var(--muted); }
@@ -75,3 +73,5 @@ footer { padding-block: 1.75rem; font-size: .9rem; color: var(--muted); }
   .details dd { margin-bottom: .45rem; }
   .municipality summary small { margin-left: .3rem; }
 }
+
+.download-link { font-size: .9rem; white-space: nowrap; }

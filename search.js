@@ -64,25 +64,6 @@ function nationalPublisher(version) {
   return version.url.startsWith("https://laws.e-gov.go.jp/") ? "e-Gov法令検索" : "人事院ウェブサイト";
 }
 
-function updateBulkDownload() {
-  const city = manifest.municipalities.find((entry) => entry.id === $("municipality").value);
-  const box = $("bulk-download");
-  if (!city) {
-    box.textContent = "収録先を選ぶと、保存済みの文書をまとめてダウンロードできます。";
-    return;
-  }
-  if (!city.downloadBytes) {
-    box.textContent = "この収録先には一括ダウンロードできる保存版がありません。";
-    return;
-  }
-  const download = link(`${city.name}の全${number.format(city.count)}${city.national ? "件" : "例規"}をダウンロード（ZIP）`,
-                        `data/${city.id}/markdown.zip`);
-  download.download = city.national ? "人事院規則・通知等.zip" : `${city.name}_例規集.zip`;
-  const size = number.format(Math.ceil(city.downloadBytes / 100_000) / 10);
-  const note = city.current < city.count ? " · 現行未確認・前回確認版も含みます" : "";
-  box.replaceChildren(download, node("span", `Markdown · 約${size} MB${note}`));
-}
-
 function cityResults(city, rows, open, filtered) {
   const details = node("details", null, "municipality");
   const summary = node("summary", city.name);
@@ -95,6 +76,16 @@ function cityResults(city, rows, open, filtered) {
     summary.append(" · ", failed);
   }
   if (city.acquisitionNote) summary.append(node("small", `【${city.acquisitionNote}】`));
+  if (city.count && city.downloadBytes) {
+    const download = link(city.national ? "（全件DL）" : "（全例規DL）", `data/${city.id}/markdown.zip`);
+    download.className = "download-link";
+    download.download = city.national ? "人事院規則・通知等.zip" : `${city.name}_例規集.zip`;
+    const size = number.format(Math.ceil(city.downloadBytes / 100_000) / 10);
+    download.title = `保存済み全${number.format(city.count)}件のMarkdown ZIP・約${size} MB。検索条件にかかわらず、現行未確認・前回確認版も含みます。`;
+    download.setAttribute("aria-label", `${city.name}の保存済み全${city.count}件をダウンロード（Markdown ZIP）`);
+    download.addEventListener("click", (event) => event.stopPropagation());
+    summary.append(" ", download);
+  }
   details.append(summary);
   if (!city.acquisitionNote && !$("include-unconfirmed").checked && city.current < city.count) {
     const note = node("p", city.acquisitionNote
@@ -105,7 +96,6 @@ function cityResults(city, rows, open, filtered) {
     saved.addEventListener("click", () => {
       $("municipality").value = city.id;
       $("include-unconfirmed").checked = true;
-      updateBulkDownload();
       search();
     });
     details.append(note, saved);
@@ -340,7 +330,7 @@ async function showLocation() {
     if (failures) {
       const city = manifest.municipalities.find((entry) => entry.id === failures);
       if (!city) throw new Error("収録先が見つかりません");
-      const [items, index] = await Promise.all([fetchJSON(`data/${city.id}/failures.json?v=0.9.18.5`), cityIndex(city.id)]);
+      const [items, index] = await Promise.all([fetchJSON(`data/${city.id}/failures.json?v=0.9.19`), cityIndex(city.id)]);
       if (request !== displayRequest) return;
       const card = node("section", null, "reader-card");
       card.append(node("h1", `${city.name}の取得失敗`), node("p", `${number.format(items.length)}件`),
@@ -377,7 +367,7 @@ async function showLocation() {
 }
 
 try {
-  manifest = await fetchJSON("data/manifest.json?v=0.9.18.5");
+  manifest = await fetchJSON("data/manifest.json?v=0.9.19");
   const count = manifest.municipalities.reduce((sum, city) => sum + city.count, 0);
   $("edition").textContent = `${manifest.municipalities.length}収録先 · 保存版 ${number.format(count)}件`;
   const select = $("municipality");
@@ -394,8 +384,6 @@ try {
   const selected = new URLSearchParams(location.search).get("municipality");
   select.value = manifest.municipalities.some((entry) => entry.id === selected) ? selected : "";
   $("search").addEventListener("submit", search);
-  $("municipality").addEventListener("change", updateBulkDownload);
-  updateBulkDownload();
   $("search").querySelector("button").disabled = false;
   window.addEventListener("hashchange", showLocation);
   await Promise.all([showLocation(), search()]);
