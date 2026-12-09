@@ -41,6 +41,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .municipality li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem 1rem; padding: .65rem 1rem; border-top: 1px solid #e1e9ec; }
 .municipality li .original { margin-left: auto; white-space: nowrap; }
 .municipality button { margin: .6rem 1rem; }
+.municipality>p { margin: .6rem 1rem; }
 .back { display: inline-block; margin-bottom: .75rem; }
 .failure-link { font-size: .9rem; }
 .failure-list { list-style: none; padding: 0; }

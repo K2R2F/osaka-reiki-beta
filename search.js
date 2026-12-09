@@ -86,7 +86,7 @@ function updateBulkDownload() {
 function cityResults(city, rows, open) {
   const details = node("details", null, "municipality");
   const summary = node("summary", city.name);
-  summary.append(node("small", `${number.format(rows.length)}件`));
+  summary.append(node("small", `保存 ${number.format(city.count)}件 · 現行確認 ${number.format(city.current)}件 · 表示対象 ${number.format(rows.length)}件`));
   if (city.failed) {
     const failed = link(`取得失敗 ${number.format(city.failed)}件`, `#${new URLSearchParams({failures:city.id})}`);
     failed.className = "failure-link";
@@ -95,6 +95,18 @@ function cityResults(city, rows, open) {
     summary.append(" · ", failed);
   }
   details.append(summary);
+  if (!$("include-unconfirmed").checked && city.current < city.count) {
+    const note = node("p", `保存済み ${number.format(city.count)}件のうち、原典で現行と確認した版は ${number.format(city.current)}件です。`, "metadata");
+    const saved = node("button", `${city.name}の現行未確認・前回確認版も見る`);
+    saved.type = "button";
+    saved.addEventListener("click", () => {
+      $("municipality").value = city.id;
+      $("include-unconfirmed").checked = true;
+      updateBulkDownload();
+      search();
+    });
+    details.append(note, saved);
+  }
   if (!rows.length) return details;
   const list = node("ul");
   const more = node("button", "続きを表示");
