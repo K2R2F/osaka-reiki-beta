@@ -340,7 +340,7 @@ async function showLocation() {
     if (failures) {
       const city = manifest.municipalities.find((entry) => entry.id === failures);
       if (!city) throw new Error("収録先が見つかりません");
-      const [items, index] = await Promise.all([fetchJSON(`data/${city.id}/failures.json`), cityIndex(city.id)]);
+      const [items, index] = await Promise.all([fetchJSON(`data/${city.id}/failures.json?v=0.9.18.5`), cityIndex(city.id)]);
       if (request !== displayRequest) return;
       const card = node("section", null, "reader-card");
       card.append(node("h1", `${city.name}の取得失敗`), node("p", `${number.format(items.length)}件`),
@@ -377,7 +377,7 @@ async function showLocation() {
 }
 
 try {
-  manifest = await fetchJSON("data/manifest.json");
+  manifest = await fetchJSON("data/manifest.json?v=0.9.18.5");
   const count = manifest.municipalities.reduce((sum, city) => sum + city.count, 0);
   $("edition").textContent = `${manifest.municipalities.length}収録先 · 保存版 ${number.format(count)}件`;
   const select = $("municipality");
