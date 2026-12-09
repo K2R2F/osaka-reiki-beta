@@ -83,22 +83,24 @@ function updateBulkDownload() {
   box.replaceChildren(download, node("span", `Markdown · 約${size} MB${note}`));
 }
 
-function cityResults(city, rows, open, waiting = 0) {
+function cityResults(city, rows, open, filtered) {
   const details = node("details", null, "municipality");
   const summary = node("summary", city.name);
-  const pending = waiting ? ` · 現行掲載の確認待ち ${number.format(waiting)}件` : "";
-  summary.append(node("small", `保存 ${number.format(city.count)}件 · 現行掲載確認済み ${number.format(city.current)}件${pending} · 表示対象 ${number.format(rows.length)}件`));
-  if (city.failed) {
+  summary.append(node("small", `保存 ${number.format(city.count)}件${filtered ? ` · 検索結果 ${number.format(rows.length)}件` : ""}`));
+  if (city.failed || city.acquisitionNote) {
     const failed = link(`取得失敗 ${number.format(city.failed)}件`, `#${new URLSearchParams({failures:city.id})}`);
     failed.className = "failure-link";
     failed.setAttribute("aria-label", `${city.name}の取得失敗 ${city.failed}件を見る`);
     failed.addEventListener("click", (event) => event.stopPropagation());
     summary.append(" · ", failed);
   }
+  if (city.acquisitionNote) summary.append(node("small", `【${city.acquisitionNote}】`));
   details.append(summary);
-  if (!$("include-unconfirmed").checked && city.current < city.count) {
-    const note = node("p", `保存済み ${number.format(city.count)}件のうち、公式の最新目録で現行掲載を確認できた版は ${number.format(city.current)}件です。現行未確認の版も本文は保存済みです。`, "metadata");
-    const saved = node("button", `${city.name}の現行未確認・前回確認版も見る`);
+  if (!city.acquisitionNote && !$("include-unconfirmed").checked && city.current < city.count) {
+    const note = node("p", city.acquisitionNote
+      ? "公式の本文URLから取得した保存版です。本文は保存済みで、公式目録との照合は未完了です。"
+      : "現行未確認・前回確認版の本文も保存しています。", "metadata");
+    const saved = node("button", `${city.name}の保存済み例規を見る`);
     saved.type = "button";
     saved.addEventListener("click", () => {
       $("municipality").value = city.id;
@@ -163,8 +165,8 @@ async function search(event) {
       const city = cities[i];
       try {
         const index = await cityIndex(city.id);
-        const waiting = index.filter((row) => row.state === "unconfirmed").length;
-        let rows = index.filter((row) => row.state === "current" || showUnconfirmed);
+        let rows = index.filter((row) => row.state === "current" || showUnconfirmed
+          || Boolean(city.acquisitionNote) && row.state === "unconfirmed");
         if (fullText && rows.length) {
           const candidates = new Set(rows.map((row) => row.id));
           const archive = await fetchJSON(`data/${city.id}/search.json.gz`, controller.signal);
@@ -176,7 +178,7 @@ async function search(event) {
         }
         if (controller.signal.aborted) return;
         total += rows.length;
-        if (rows.length || !words.length) placeholders[i].replaceChildren(cityResults(city, rows, cities.length === 1, waiting));
+        if (rows.length || !words.length) placeholders[i].replaceChildren(cityResults(city, rows, cities.length === 1, words.length > 0));
       } catch (error) {
         if (controller.signal.aborted) return;
         failures++;
@@ -188,8 +190,8 @@ async function search(event) {
   }
   await Promise.all([processCities(), processCities(), processCities()]);
   if (controller.signal.aborted) return;
-  const mode = showUnconfirmed ? "保存版" : "現行確認済み";
-  $("status").textContent = `${mode} ${number.format(total)}件${failures ? ` · 読み込みに失敗した収録先 ${failures}件` : ""}`;
+  $("status").textContent = (words.length ? `検索結果 ${number.format(total)}件` : "保存済みの例規を収録先ごとに表示しています。")
+    + (failures ? ` · 読み込みに失敗した収録先 ${failures}件` : "");
 }
 
 function versionName(version, row) {
