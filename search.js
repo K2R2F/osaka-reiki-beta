@@ -343,7 +343,7 @@ async function showLocation() {
       const list = node("ul", null, "failure-list");
       for (const item of items) {
         const row = node("li");
-        row.append(node("p", `${item.title} ｜ ${item.target}`, "failure-target"));
+        row.append(node("p", `${item.title} ｜ ${item.label || "取得失敗"} ｜ ${item.target}`, "failure-target"));
         const details = node("details");
         details.append(node("summary", "失敗の詳細"), node("p", `${formatTime(item.failedAt)} ｜ ${item.reason}`, "failure-reason"));
         row.append(details, originalLink(item));
