@@ -390,7 +390,9 @@ async function showLocation() {
     const [index, data] = await Promise.all([cityIndex(city.id), fetchJSON(`data/${city.id}/records/${id}.json.gz`)]);
     const row = index.find((entry) => entry.id === id);
     const version = data.versions.find((entry) => entry.id === (params.get("v") || row?.version));
-    if (!row || !version) throw new Error("保存版が見つかりません");
+    if (!row || !version) throw new Error(params.get("v")
+      ? "指定された版は公開していません。旧版の確認はローカルアプリの版履歴をご利用ください。"
+      : "保存版が見つかりません");
     if (request !== displayRequest) return;
     $("reader").replaceChildren(reader(city, row, data.versions, version));
     window.scrollTo(0, 0);
@@ -400,7 +402,7 @@ async function showLocation() {
 }
 
 try {
-  manifest = await fetchJSON("data/manifest.json?v=20261211-laws");
+  manifest = await fetchJSON("data/manifest.json?v=20261211-latest");
   const count = manifest.municipalities.reduce((sum, city) => sum + city.count, 0);
   $("edition").textContent = `${manifest.municipalities.length}収録先 · 保存版 ${number.format(count)}件`;
   const bytes = manifest.municipalities.reduce((sum, city) => sum + (city.downloadBytes || 0), 0);
