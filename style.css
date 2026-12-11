@@ -75,3 +75,7 @@ footer { padding-block: 1.75rem; font-size: .9rem; color: var(--muted); }
 }
 
 .download-link { font-size: .9rem; white-space: nowrap; }
+.all-download { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; background: #fff; }
+.all-download-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.all-download p { margin: .5rem 0 0; }
+.all-download p:empty { display: none; }

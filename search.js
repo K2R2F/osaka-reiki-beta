@@ -1,3 +1,5 @@
+import {allMarkdown} from "./all-download.js?v=20261211";
+
 const $ = (id) => document.getElementById(id);
 const states = {
   current: "原典で現行確認", previous: "前回確認版", unconfirmed: "現行未確認", withdrawn: "掲載終了",
@@ -9,6 +11,36 @@ const cityIndexes = new Map();
 let manifest;
 let activeSearch;
 let displayRequest = 0;
+let allDownload;
+
+async function downloadEverything() {
+  if (allDownload) return;
+  const controller = new AbortController();
+  allDownload = controller;
+  $("download-all").disabled = true;
+  $("cancel-download-all").hidden = false;
+  try {
+    const file = await allMarkdown(manifest.municipalities, {
+      signal: controller.signal,
+      progress: ({done, total, name, loaded}) => {
+        $("download-all-status").textContent = `一括ZIPを準備中 ${done}/${total}収録先 · ${name} · ${number.format(Math.round(loaded / 1_000_000))} MB取得済み`;
+      },
+    });
+    const url = URL.createObjectURL(file);
+    const anchor = link("", url);
+    anchor.download = "全例規集_Markdown.zip";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    $("download-all-status").textContent = "全例規集のZIPの保存を開始しました。展開すると収録先別のフォルダーに本文が入っています。";
+  } catch (error) {
+    $("download-all-status").textContent = error.name === "AbortError" ? "一括ダウンロードを中止しました。"
+      : error.message || "一括ZIPを準備できませんでした。再操作してください。";
+  } finally {
+    allDownload = null;
+    $("download-all").disabled = false;
+    $("cancel-download-all").hidden = true;
+  }
+}
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -79,7 +111,8 @@ function cityResults(city, rows, open, filtered) {
   if (city.count && city.downloadBytes) {
     const download = link(city.national ? "（全件DL）" : "（全例規DL）", `data/${city.id}/markdown.zip`);
     download.className = "download-link";
-    download.download = city.national ? "人事院規則・通知等.zip" : `${city.name}_例規集.zip`;
+    download.download = city.id === "national-jinji" ? "人事院規則・通知等.zip"
+      : city.national ? `${city.name}.zip` : `${city.name}_例規集.zip`;
     const size = number.format(Math.ceil(city.downloadBytes / 100_000) / 10);
     download.title = `保存済み全${number.format(city.count)}件のMarkdown ZIP・約${size} MB。検索条件にかかわらず、現行未確認・前回確認版も含みます。`;
     download.setAttribute("aria-label", `${city.name}の保存済み全${city.count}件をダウンロード（Markdown ZIP）`);
@@ -367,9 +400,14 @@ async function showLocation() {
 }
 
 try {
-  manifest = await fetchJSON("data/manifest.json?v=0.9.19");
+  manifest = await fetchJSON("data/manifest.json?v=20261211");
   const count = manifest.municipalities.reduce((sum, city) => sum + city.count, 0);
   $("edition").textContent = `${manifest.municipalities.length}収録先 · 保存版 ${number.format(count)}件`;
+  const bytes = manifest.municipalities.reduce((sum, city) => sum + (city.downloadBytes || 0), 0);
+  $("download-all-info").textContent = `公開中の全${manifest.municipalities.length}収録先・${number.format(count)}件（約${number.format(Math.ceil(bytes / 1_000_000))} MB）。検索条件にかかわらず、前回保存版・現行未確認も含みます。添付画像等は原典を参照してください。`;
+  $("download-all").disabled = count === 0;
+  $("download-all").addEventListener("click", downloadEverything);
+  $("cancel-download-all").addEventListener("click", () => allDownload?.abort());
   const select = $("municipality");
   for (const [label, national] of [["大阪府内", false], ["国", true]]) {
     const group = node("optgroup");

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>大阪府内例規・人事院規則等の検索</title>
-  <link rel="stylesheet" href="./style.css?v=0.9.19">
-  <script type="module" src="./search.js?v=0.9.19"></script>
+  <link rel="stylesheet" href="./style.css?v=20261211">
+  <script type="module" src="./search.js?v=20261211"></script>
 </head>
 <body>
   <header>
@@ -34,6 +34,14 @@
         <button type="submit" disabled>検索</button>
         <label class="check"><input id="include-unconfirmed" type="checkbox"> 前回保存版・現行未確認も表示</label>
       </form>
+      <div class="all-download">
+        <div class="all-download-actions">
+          <button id="download-all" type="button" disabled>全例規集を一括DL（ZIP）</button>
+          <button id="cancel-download-all" type="button" hidden>ダウンロードを中止</button>
+        </div>
+        <p id="download-all-info" class="metadata">公開中の全収録先の本文を、1つのMarkdown ZIPで保存できます。</p>
+        <p id="download-all-status" class="metadata" role="status" aria-live="polite"></p>
+      </div>
       <p id="status" role="status" aria-live="polite">公開データを読み込んでいます</p>
       <div id="results"></div>
     </section>
