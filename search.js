@@ -400,7 +400,7 @@ async function showLocation() {
 }
 
 try {
-  manifest = await fetchJSON("data/manifest.json?v=20261211");
+  manifest = await fetchJSON("data/manifest.json?v=20261211-laws");
   const count = manifest.municipalities.reduce((sum, city) => sum + city.count, 0);
   $("edition").textContent = `${manifest.municipalities.length}収録先 · 保存版 ${number.format(count)}件`;
   const bytes = manifest.municipalities.reduce((sum, city) => sum + (city.downloadBytes || 0), 0);
