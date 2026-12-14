@@ -2,6 +2,9 @@
 
 > 公開データは各例規の最新保存版だけです。取得時の現行確認と、現時点の有効性は異なります。
 
+- [本文一覧・Web閲覧の入口](https://k2r2f.github.io/osaka-reiki-beta/ai/index.html): JavaScript・解凍不要。団体→題名→全文HTML
+- [会計年度任用職員制度マニュアル全文HTML](https://k2r2f.github.io/osaka-reiki-beta/reference/kaikeinendo-manual-2026-10.html): 2026年10月版、単一文書の参考資料
+
 - [AI向け参照案内](./AI_README.md): 最初に読む保存状態・出典・日付の扱い
 - [AI向け目録](./ai/index.json): 取得時現行確認と参考資料を分けた収録先別の入口
 - [会計年度任用職員制度マニュアル](./reference/index.json): 2026年10月版の単一MD参考資料と出典
